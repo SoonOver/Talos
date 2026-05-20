@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Talos v5.0 — Hologram AI</title>
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap');
+
+        :root {
+            --cyan: #00f0ff;
+            --cyan-dim: rgba(0, 240, 255, 0.15);
+            --cyan-glow: rgba(0, 240, 255, 0.4);
+            --blue: #0066ff;
+            --purple: #7b2ff7;
+            --dark: #0a0e1a;
+            --dark2: #111827;
+            --dark3: #1a1f35;
+            --text: #e0e8ff;
+            --text-dim: #8892b0;
+            --success: #00ff88;
+            --warning: #ffaa00;
+            --danger: #ff3355;
+            --radius: 12px;
+            --shadow: 0 8px 32px rgba(0, 240, 255, 0.1)
+        }
+
+        body {
+            font-family: 'Rajdhani', 'Inter', sans-serif;
+            background: var(--dark);
+            color: var(--text);
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw
+        }
+
+        .hologram-bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background: radial-gradient(ellipse at 20% 50%, rgba(0, 240, 255, 0.03) 0%, transparent 50%), radial-gradient(ellipse at 80% 50%, rgba(123, 47, 247, 0.03) 0%, transparent 50%), radial-gradient(ellipse at 50% 0%, rgba(0, 240, 255, 0.05) 0%, transparent 40%)
+        }
+
+        .grid-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background-image: linear-gradient(rgba(0, 240, 255, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 240, 255, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px
+        }
+
+        .app-container {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            height: 100vh;
+            width: 100vw
+        }
+
+        .sidebar {
+            width: 380px;
+            min-width: 380px;
+            background: rgba(17, 24, 39, 0.85);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid rgba(0, 240, 255, 0.1);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            position: relative
+        }
+
+        .sidebar::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: 0;
+            bottom: 0;
+            width: 1px;
+            background: linear-gradient(180deg, transparent, var(--cyan), transparent);
+            opacity: 0.3
+        }
+
+        .sidebar-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid rgba(0, 240, 255, 0.08);
+            display: flex;
+            align-items: center;
+            gap: 12px
+        }
+
+        .logo {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--cyan), var(--purple));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 900;
+            font-family: 'Orbitron', monospace;
+            color: #000;
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.3)
+        }
+
+        .sidebar-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 16px;
+            font-weight: 700;
+            background: linear-gradient(90deg, var(--cyan), var(--purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent
+        }
+
+        .sidebar-subtitle {
+            font-size: 11px;
+            color: var(--text-dim);
+            font-weight: 400
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px
+        }
+
+        .chat-messages::-webkit-scrollbar {
+            width: 4px
+        }
+
+        .chat-messages::-webkit-scrollbar-track {
+            background: transparent
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: var(--cyan-dim);
+            border-radius: 2px
+        }
+
+        .message {
+            display: flex;
+            gap: 10px;
+            animation: msgIn 0.3s ease-out
+        }
+
+        @keyframes msgIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0)
+            }
+        }
+
+        .message.user {
+            flex-direction: row-reverse
+        }
+
+        .message-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px
+        }
+
+        .message.user .message-avatar {
+            background: linear-gradient(135deg, var(--purple), #a855f7);
+            color: #fff
+        }
+
+        .message.bot .message-avatar {
+            background: linear-gradient(135deg, var(--cyan), #06b6d4);
+            color: #000
+        }
+
+        .message-content {
+            max-width: 80%;
+            padding: 10px 14px;
+            border-radius: 12px;
+            font-size: 14px;
+            line-height: 1.5;
+            font-weight: 500
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, rgba(123, 47, 247, 0.2), rgba(168, 85, 247, 0.1));
+            border: 1px solid rgba(123, 47, 247, 0.2);
+            border-bottom-right-radius: 4px
+        }
+
+        .message.bot .message-content {
+            background: rgba(0, 240, 255, 0.06);
+            border: 1px solid rgba(0, 240, 255, 0.12);
+            border-bottom-left-radius: 4px;
+            color: var(--text)
+        }
+
+        .message.bot .message-content .msg-intent {
+            font-size: 10px;
+            color: var(--cyan);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+            font-weight: 600
+        }
+
+        .message.bot .message-content .msg-text {
+            font-weight: 500
+        }
+
+        .message.bot .message-content .msg-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px
+        }
+
+        .message.bot .message-content .msg-actions button {
+            background: none;
+            border: 1px solid rgba(0, 240, 255, 0.2);
+            color: var(--text-dim);
+            padding: 4px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 11px;
+            font-family: inherit;
+            transition: all 0.2s
+        }
+
+        .message.bot .message-content .msg-actions button:hover {
+            border-color: var(--cyan);
+            color: var(--cyan);
+            background: var(--cyan-dim)
+        }
+
+        .typing-indicator {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 14px;
+            background: rgba(0, 240, 255, 0.06);
+            border: 1px solid rgba(0, 240, 255, 0.12);
+            border-radius: 12px;
+            border-bottom-left-radius: 4px;
+            max-width: 120px
+        }
+
+        .typing-indicator.active {
+            display: flex
+        }
+
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--cyan);
+            animation: typingBounce 1.4s infinite ease-in-out
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s
+        }
+
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s
+        }
+
+        @keyframes typingBounce {
+
+            0%,
+            80%,
+            100% {
+                transform: scale(0.6);
+                opacity: 0.4
+            }
+
+            40% {
+                transform: scale(1);
+                opacity: 1
+            }
+        }
+
+        .chat-input-area {
+            padding: 12px 16px;
+            border-top: 1px solid rgba(0, 240, 255, 0.08);
+            display: flex;
+            gap: 8px;
+            align-items: flex-end
+        }
+
+        .chat-input {
+            flex: 1;
+            background: rgba(0, 240, 255, 0.04);
+            border: 1px solid rgba(0, 240, 255, 0.12);
+            border-radius: 10px;
+            padding: 10px 14px;
+            color: var(--text);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            outline: none;
+            resize: none;
+            min-height: 42px;
+            max-height: 120px;
+            transition: border-color 0.2s
+        }
+
+        .chat-input:focus {
+            border-color: var(--cyan);
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.08)
+        }
+
+        .chat-input::placeholder {
+            color: var(--text-dim);
+            font-weight: 400
+        }
+
+        .send-btn {
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            border: none;
+            background: linear-gradient(135deg, var(--cyan), #06b6d4);
+            color: #000;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            flex-shrink: 0
+        }
+
+        .send-btn:hover {
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.3);
+            transform: scale(1.05)
+        }
+
+        .send-btn:active {
+            transform: scale(0.95)
+        }
+
+        .voice-btn {
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            border: 1px solid rgba(0, 240, 255, 0.2);
+            background: rgba(0, 240, 255, 0.04);
+            color: var(--text-dim);
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            flex-shrink: 0
+        }
+
+        .voice-btn:hover {
+            border-color: var(--cyan);
+            color: var(--cyan);
+            background: var(--cyan-dim)
+        }
+
+        .voice-btn.listening {
+            border-color: var(--danger);
+            color: var(--danger);
+            background: rgba(255, 51, 85, 0.1);
+            animation: voicePulse 1s infinite
+        }
+
+        @keyframes voicePulse {
+
+            0%,
+            100% {
+                box-shadow: 0 0 10px rgba(255, 51, 85, 0.2)
+            }
+
+            50% {
+                box-shadow: 0 0 25px rgba(255, 51, 85, 0.4)
+            }
+        }
+
+        .main-content {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column
+        }
+
+        .globe-container {
+            flex: 1;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center
+        }
+
+        #globe-canvas {
+            width: 100%;
+            height: 100%;
+            display: block
+        }
+
+        .hud-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+            z-index: 10
+        }
+
+        .hud-left,
+        .hud-right {
+            pointer-events: auto
+        }
+
+        .hud-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--cyan);
+            text-shadow: 0 0 20px rgba(0, 240, 255, 0.3);
+            letter-spacing: 2px
+        }
+
+        .hud-subtitle {
+            font-size: 11px;
+            color: var(--text-dim);
+            font-weight: 400
+        }
+
+        .hud-stats {
+            display: flex;
+            gap: 16px;
+            font-size: 11px;
+            color: var(--text-dim);
+            font-weight: 500
+        }
+
+        .hud-stats span {
+            display: flex;
+            align-items: center;
+            gap: 4px
+        }
+
+        .hud-stats .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            display: inline-block
+        }
+
+        .dot.active {
+            background: var(--success);
+            box-shadow: 0 0 8px var(--success)
+        }
+
+        .dot.pulse {
+            animation: pulse 2s infinite
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1
+            }
+
+            50% {
+                opacity: 0.5
+            }
+        }
+
+        .location-panel {
+            position: absolute;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(10, 14, 26, 0.85);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(0, 240, 255, 0.15);
+            border-radius: 12px;
+            padding: 14px 20px;
+            max-width: 500px;
+            width: 90%;
+            display: none;
+            z-index: 10;
+            animation: panelUp 0.4s ease-out
+        }
+
+        @keyframes panelUp {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(20px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0)
+            }
+        }
+
+        .location-panel.active {
+            display: block
+        }
+
+        .location-panel .loc-name {
+            font-family: 'Orbitron', monospace;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--cyan);
+            margin-bottom: 4px
+        }
+
+        .location-panel .loc-desc {
+            font-size: 13px;
+            color: var(--text);
+            font-weight: 500;
+            line-height: 1.4
+        }
+
+        .location-panel .loc-coords {
+            font-size: 11px;
+            color: var(--text-dim);
+            margin-top: 4px;
+            font-weight: 400
+        }
+
+        .location-panel .loc-landmark {
+            font-size: 12px;
+            color: var(--warning);
+            margin-top: 4px;
+            font-weight: 500
+        }
+
+        .location-panel .loc-population {
+            font-size: 11px;
+            color: var(--cyan-dim);
+            margin-top: 2px;
+            font-weight: 400
+        }
+
+        .location-panel .loc-timezone {
+            font-size: 11px;
+            color: var(--text-dim);
+            margin-top: 2px;
+            font-weight: 400
+        }
+
+        .tts-controls {
+            position: absolute;
+            bottom: 24px;
+            right: 24px;
+            display: flex;
+            gap: 8px;
+            z-index: 10
+        }
+
+        .tts-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 1px solid rgba(0, 240, 255, 0.2);
+            background: rgba(10, 14, 26, 0.8);
+            backdrop-filter: blur(10px);
+            color: var(--text-dim);
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s
+        }
+
+        .tts-btn:hover {
+            border-color: var(--cyan);
+            color: var(--cyan);
+            background: var(--cyan-dim)
+        }
+
+        .tts-btn.speaking {
+            border-color: var(--success);
+            color: var(--success);
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.2);
+            animation: speakPulse 1.5s infinite
+        }
+
+        @keyframes speakPulse {
+
+            0%,
+            100% {
+                box-shadow: 0 0 10px rgba(0, 255, 136, 0.1)
+            }
+
+            50% {
+                box-shadow: 0 0 25px rgba(0, 255, 136, 0.3)
+            }
+        }
+
+        .tts-auto-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 1px solid rgba(0, 240, 255, 0.2);
+            background: rgba(10, 14, 26, 0.8);
+            backdrop-filter: blur(10px);
+            color: var(--text-dim);
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s
+        }
+
+        .tts-auto-btn:hover {
+            border-color: var(--cyan);
+            color: var(--cyan);
+            background: var(--cyan-dim)
+        }
+
+        .tts-auto-btn.active {
+            border-color: var(--success);
+            color: var(--success);
+            background: rgba(0, 255, 136, 0.1)
+        }
+
+        .search-bar {
+            position: absolute;
+            top: 60px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            width: 300px;
+            max-width: 80%
+        }
+
+        .search-input {
+            width: 100%;
+            background: rgba(10, 14, 26, 0.8);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(0, 240, 255, 0.15);
+            border-radius: 8px;
+            padding: 8px 14px;
+            color: var(--text);
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 13px;
+            font-weight: 500;
+            outline: none;
+            transition: all 0.2s
+        }
+
+        .search-input:focus {
+            border-color: var(--cyan);
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.1)
+        }
+
+        .search-input::placeholder {
+            color: var(--text-dim);
+            font-weight: 400
+        }
+
+        .search-results {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            margin-top: 4px;
+            background: rgba(10, 14, 26, 0.95);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(0, 240, 255, 0.1);
+            border-radius: 8px;
+            max-height: 200px;
+            overflow-y: auto;
+            display: none
+        }
+
+        .search-results.active {
+            display: block
+        }
+
+        .search-result-item {
+            padding: 8px 14px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text);
+            border-bottom: 1px solid rgba(0, 240, 255, 0.05);
+            transition: all 0.15s
+        }
+
+        .search-result-item:last-child {
+            border-bottom: none
+        }
+
+        .search-result-item:hover {
+            background: var(--cyan-dim);
+            color: var(--cyan)
+        }
+
+        .search-result-item .sr-name {
+            font-weight: 600
+        }
+
+        .search-result-item .sr-country {
+            font-size: 11px;
+            color: var(--text-dim);
+            font-weight: 400
+        }
+
+        .suggestions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            padding: 8px 16px
+        }
+
+        .suggestion-chip {
+            padding: 4px 12px;
+            border-radius: 20px;
+            border: 1px solid rgba(0, 240, 255, 0.12);
+            background: rgba(0, 240, 255, 0.04);
+            color: var(--text-dim);
+            font-size: 11px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit
+        }
+
+        .suggestion-chip:hover {
+            border-color: var(--cyan);
+            color: var(--cyan);
+            background: var(--cyan-dim)
+        }
+
+        .continent-label {
+            position: absolute;
+            z-index: 5;
+            pointer-events: none;
+            font-family: 'Orbitron', monospace;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            opacity: 0;
+            transition: opacity 1s ease
+        }
+
+        .continent-label.visible {
+            opacity: 1
+        }
+
+        @media(max-width:900px) {
+            .sidebar {
+                width: 100%;
+                min-width: 100%
+            }
+
+            .main-content {
+                display: none
+            }
+
+            .sidebar.show-globe+.main-content {
+                display: flex
+            }
+
+            .sidebar.show-globe {
+                display: none
+            }
+        }
+
+        ::-webkit-scrollbar {
+            width: 4px
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0, 240, 255, 0.15);
+            border-radius: 2px
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 240, 255, 0.3)
+        }
+
+        .loading-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: var(--dark);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.8s, visibility 0.8s
+        }
+
+        .loading-screen.hidden {
+            opacity: 0;
+            visibility: hidden
+        }
+
+        .loading-logo {
+            font-family: 'Orbitron', monospace;
+            font-size: 48px;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--cyan), var(--purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 16px;
+            animation: logoPulse 2s infinite
+        }
+
+        @keyframes logoPulse {
+
+            0%,
+            100% {
+                filter: brightness(1)
+            }
+
+            50% {
+                filter: brightness(1.3)
+            }
+        }
+
+        .loading-bar {
+            width: 200px;
+            height: 2px;
+            background: rgba(0, 240, 255, 0.1);
+            border-radius: 2px;
+            overflow: hidden
+        }
+
+        .loading-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--cyan), var(--purple));
+            border-radius: 2px;
+            animation: loadFill 2s ease-in-out forwards
+        }
+
+        @keyframes loadFill {
+            0% {
+                width: 0%
+            }
+
+            50% {
+                width: 60%
+            }
+
+            100% {
+                width: 100%
+            }
+        }
+
+        .loading-text {
+            margin-top: 12px;
+            font-size: 12px;
+            color: var(--text-dim);
+            font-weight: 400;
+            letter-spacing: 2px;
+            text-transform: uppercase
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="loading-screen" id="loadingScreen">
+        <div class="loading-logo">TALOS</div>
+        <div class="loading-bar">
+            <div class="loading-bar-fill"></div>
+        </div>
+        <div class="loading-text">Initializing Hologram System...</div>
+    </div>
+
+    <div class="hologram-bg"></div>
+    <div class="grid-overlay"></div>
+
+    <div class="app-container">
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">T</div>
+                <div>
+                    <div class="sidebar-title">TALOS v5.0</div>
+                    <div class="sidebar-subtitle">Hologram AI Assistant</div>
+                </div>
+            </div>
+            <div class="chat-messages" id="chatMessages"></div>
+            <div class="suggestions" id="suggestions"></div>
+            <div class="chat-input-area">
+                <button class="voice-btn" id="voiceBtn" title="Voice Input">🎤</button>
+                <textarea class="chat-input" id="chatInput" rows="1"
+                    placeholder="Ketik pesan... (Enter kirim, Shift+Enter baris baru)" style="height:42px"></textarea>
+                <button class="send-btn" id="sendBtn" title="Kirim">➤</button>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="hud-overlay">
+                <div class="hud-left">
+                    <div class="hud-title">✦ GLOBAL HOLOGRAM</div>
+                    <div class="hud-subtitle" id="hudLocationCount">100+ Cities · Real-time</div>
+                </div>
+                <div class="hud-right">
+                    <div class="hud-stats">
+                        <span><span class="dot active pulse"></span> System Active</span>
+                        <span id="hudCityCount">0 cities</span>
+                        <span id="hudContinentCount">0 continents</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="search-bar">
+                <input class="search-input" id="searchInput" placeholder="🔍 Cari kota atau negara..." />
+                <div class="search-results" id="searchResults"></div>
+            </div>
+
+            <div class="globe-container">
+                <canvas id="globe-canvas"></canvas>
+            </div>
+
+            <div class="continent-label" id="label-asia" style="top:15%;left:65%">Asia</div>
+            <div class="continent-label" id="label-europe" style="top:18%;left:48%">Europe</div>
+            <div class="continent-label" id="label-na" style="top:15%;left:20%">N. America</div>
+            <div class="continent-label" id="label-sa" style="top:55%;left:25%">S. America</div>
+            <div class="continent-label" id="label-africa" style="top:50%;left:50%">Africa</div>
+            <div class="continent-label" id="label-oceania" style="top:70%;left:78%">Oceania</div>
+
+            <div class="location-panel" id="locationPanel">
+                <div class="loc-name" id="locName">—</div>
+                <div class="loc-desc" id="locDesc">—</div>
+                <div class="loc-coords" id="locCoords">—</div>
+                <div class="loc-landmark" id="locLandmark">—</div>
+                <div class="loc-population" id="locPopulation">—</div>
+                <div class="loc-timezone" id="locTimezone">—</div>
+            </div>
+
+            <div class="tts-controls">
+                <button class="tts-auto-btn" id="ttsAutoBtn" title="Auto-speak toggle">🔊</button>
+                <button class="tts-btn" id="ttsBtn" title="Bacakan pesan terakhir">🔊</button>
+                <button class="tts-btn" id="ttsStopBtn" title="Hentikan">⏹</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // TALOS v5.0 — HOLOGRAM CLIENT
+        // ============================================================
+
+        const state = {
+            locations: {}, locationKeys: [], currentLocation: null,
+            targetLat: null, targetLon: null, isSpeaking: false,
+            lastResponse: '', lastTTS: '', messages: [],
+            autoSpeak: true, isListening: false, recognition: null,
+            synth: window.speechSynthesis, voice: null
+        };
+
+        const $ = id => document.getElementById(id);
+        const canvas = $('globe-canvas'), ctx = canvas.getContext('2d');
+        const chatMessages = $('chatMessages'), chatInput = $('chatInput');
+        const sendBtn = $('sendBtn'), voiceBtn = $('voiceBtn');
+        const suggestions = $('suggestions'), locationPanel = $('locationPanel');
+        const locName = $('locName'), locDesc = $('locDesc'), locCoords = $('locCoords');
+        const locLandmark = $('locLandmark'), locPopulation = $('locPopulation'), locTimezone = $('locTimezone');
+        const searchInput = $('searchInput'), searchResults = $('searchResults');
+        const ttsBtn = $('ttsBtn'), ttsStopBtn = $('ttsStopBtn'), ttsAutoBtn = $('ttsAutoBtn');
+        const hudCityCount = $('hudCityCount'), hudContinentCount = $('hudContinentCount');
+
+        function resizeCanvas() {
+            const c = canvas.parentElement;
+            canvas.width = c.clientWidth; canvas.height = c.clientHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        // ============================================================
+        // 3D HOLOGRAM GLOBE ENGINE
+        // ============================================================
+
+        class HologramGlobe {
+            constructor() {
+                this.rotationX = 0.3; this.rotationY = 0;
+                this.rotationSpeed = 0.002; this.radius = 0;
+                this.points = []; this.stars = []; this.rings = [];
+                this.particles = []; this.mouseX = 0.5; this.mouseY = 0.5;
+                this.targetRotationY = 0; this.targetRotationX = 0.3;
+                this.zoom = 1; this.targetZoom = 1; this.autoRotate = true;
+                this.autoRotateTimer = 0; this.glowPulse = 0;
+                this.flightPaths = []; this.time = 0;
+                this.cityMarkers = [];
+                this.initStars(); this.initRings(); this.initParticles();
+                this.initFlightPaths(); this.initMouseTracking();
+            }
+
+            initMouseTracking() {
+                canvas.addEventListener('mousemove', e => {
+                    const r = canvas.getBoundingClientRect();
+                    this.mouseX = (e.clientX - r.left) / r.width;
+                    this.mouseY = (e.clientY - r.top) / r.height;
+                });
+                canvas.addEventListener('wheel', e => {
+                    e.preventDefault();
+                    this.targetZoom = Math.max(0.4, Math.min(2.5, this.targetZoom + (e.deltaY < 0 ? 0.1 : -0.1)));
+                }, { passive: false });
+                canvas.addEventListener('dblclick', () => { this.targetZoom = 1; this.autoRotate = true; });
+                canvas.addEventListener('mousedown', () => { this.autoRotate = false; });
+                canvas.addEventListener('mouseup', () => { setTimeout(() => { this.autoRotate = true; }, 3000); });
+            }
+
+            initStars() {
+                for (let i = 0; i < 400; i++) {
+                    this.stars.push({
+                        x: (Math.random() - 0.5) * 2000, y: (Math.random() - 0.5) * 2000,
+                        z: (Math.random() - 0.5) * 2000, size: Math.random() * 2 + 0.5,
+                        brightness: Math.random() * 0.5 + 0.5,
+                        twinkleSpeed: Math.random() * 0.02 + 0.005,
+                        twinklePhase: Math.random() * Math.PI * 2
+                    });
+                }
+            }
+
+            initRings() {
+                for (let i = 0; i < 5; i++) {
+                    this.rings.push({
+                        radius: 5.3 + i * 0.35, rotation: (i * Math.PI) / 5,
+                        speed: 0.001 + i * 0.0004, opacity: 0.03 + i * 0.02,
+                        phase: i * 0.5, dashOffset: 0
+                    });
+                }
+            }
+
+            initParticles() {
+                for (let i = 0; i < 120; i++) {
+                    const theta = Math.random() * Math.PI * 2;
+                    const phi = Math.acos(2 * Math.random() - 1);
+                    this.particles.push({
+                        theta, phi,
+                        speed: 0.001 + Math.random() * 0.003,
+                        size: Math.random() * 1.5 + 0.5,
+                        opacity: Math.random() * 0.4 + 0.1,
+                        phase: Math.random() * Math.PI * 2
+                    });
+                }
+            }
+
+            initFlightPaths() {
+                const routes = [
+                    ['jakarta', 'tokyo'], ['london', 'new york'], ['dubai', 'singapore'],
+                    ['paris', 'bali'], ['sydney', 'los angeles'], ['cairo', 'rome'],
+                    ['beijing', 'moscow'], ['mumbai', 'london'], ['seoul', 'san francisco'],
+                    ['istanbul', 'dubai'], ['bangkok', 'tokyo'], ['new york', 'london']
+                ];
+                for (const [from, to] of routes) {
+                    this.flightPaths.push({ from, to, progress: Math.random(), speed: 0.002 + Math.random() * 0.003 });
+                }
+            }
+
+            setCities(cityData) {
+                this.cityMarkers = [];
+                for (const [key, data] of Object.entries(cityData)) {
+                    const latRad = data.lat * Math.PI / 180;
+                    const lonRad = data.lon * Math.PI / 180;
+                    this.cityMarkers.push({
+                        key, name: data.name, lat: data.lat, lon: data.lon,
+                        latRad, lonRad,
+                        desc: data.desc || '', country: data.country || '',
+                        landmark: data.landmark || ''
+                    });
+                }
+            }
+
+            project(latRad, lonRad, radius) {
+                const x = radius * Math.cos(latRad) * Math.sin(lonRad);
+                const y = radius * Math.sin(latRad);
+                const z = radius * Math.cos(latRad) * Math.cos(lonRad);
+                return { x, y, z };
+            }
+
+            rotate(point, rx, ry) {
+                let x = point.x * Math.cos(ry) - point.z * Math.sin(ry);
+                let z = point.x * Math.sin(ry) + point.z * Math.cos(ry);
+                let y = point.y;
+                const y2 = y * Math.cos(rx) - z * Math.sin(rx);
+                const z2 = y * Math.sin(rx) + z * Math.cos(rx);
+                return { x, y: y2, z: z2 };
+            }
+
+            render() {
+                const w = canvas.width, h = canvas.height;
+                if (w === 0 || h === 0) return;
+                ctx.clearRect(0, 0, w, h);
+
+                const cx = w / 2, cy = h / 2;
+                const radius = Math.min(w, h) * 0.35 * this.zoom;
+                this.radius = radius;
+
+                this.zoom += (this.targetZoom - this.zoom) * 0.05;
+
+                if (this.autoRotate) {
+                    this.targetRotationY += this.rotationSpeed;
+                } else {
+                    this.targetRotationY += (this.mouseX - 0.5) * 0.005;
+                }
+
+                this.rotationY += (this.targetRotationY - this.rotationY) * 0.05;
+                this.rotationX += (0.3 + (this.mouseY - 0.5) * 0.3 - this.rotationX) * 0.03;
+                this.glowPulse = Math.sin(Date.now() * 0.001) * 0.5 + 0.5;
+                this.time += 0.01;
+
+                // Stars
+                for (const star of this.stars) {
+                    const twinkle = Math.sin(Date.now() * star.twinkleSpeed + star.twinklePhase) * 0.3 + 0.7;
+                    const alpha = star.brightness * twinkle;
+                    ctx.fillStyle = 'rgba(255,255,255,' + alpha + ')';
+                    ctx.beginPath();
+                    ctx.arc(cx + star.x, cy + star.y, star.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Rings
+                for (const ring of this.rings) {
+                    ring.dashOffset += ring.speed;
+                    ctx.save();
+                    ctx.translate(cx, cy);
+                    ctx.rotate(ring.rotation + this.rotationY * 0.3);
+                    ctx.scale(1, 0.3);
+                    ctx.strokeStyle = 'rgba(0, 240, 255, ' + (ring.opacity * (0.5 + this.glowPulse * 0.5)) + ')';
+                    ctx.lineWidth = 0.5;
+                    ctx.setLineDash([4, 8]);
+                    ctx.lineDashOffset = -ring.dashOffset;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, radius * (ring.radius / 5), 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // Globe body
+                const grad = ctx.createRadialGradient(cx - radius * 0.3, cy - radius * 0.3, 0, cx, cy, radius);
+                grad.addColorStop(0, 'rgba(0, 240, 255, ' + (0.04 + this.glowPulse * 0.02) + ')');
+                grad.addColorStop(0.5, 'rgba(0, 240, 255, ' + (0.02 + this.glowPulse * 0.01) + ')');
+                grad.addColorStop(1, 'rgba(0, 240, 255, 0.005)');
+                ctx.beginPath();
+                ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+                ctx.fillStyle = grad;
+                ctx.fill();
+
+                ctx.strokeStyle = 'rgba(0, 240, 255, ' + (0.08 + this.glowPulse * 0.04) + ')';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+
+                // Grid lines
+                ctx.strokeStyle = 'rgba(0, 240, 255, 0.03)';
+                ctx.lineWidth = 0

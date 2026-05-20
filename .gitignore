@@ -1,0 +1,90 @@
+# Local assistant files
+.aider*
+.openclaude/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+talos_setup.json
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+.venv/
+venv/
+env/
+ENV/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Talos runtime memory
+talos_memory.db
+talos_memory.db-*
+*.db
+*.db-shm
+*.db-wal
+user_memory.json
+memory.json
+
+# Local model artifacts
+models/
+*.gguf
+*.bin
+*.safetensors
+*.pt
+*.pth
+*.onnx
+
+# Logs and runtime output
+*.log
+local-scripts/*.out.log
+local-scripts/*.err.log
+
+# Node / frontend companion app artifacts
+node_modules/
+.next/
+dist/
+build/
+coverage/
+playwright-report/
+test-results/
+
+# OS/editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# WorldWideView bundled app local-only files
+worldwideview/.git.embedded-backup/
+worldwideview/.env
+worldwideview/.env.*
+!worldwideview/.env.example
+worldwideview/node_modules/
+worldwideview/.next/
+worldwideview/out/
+worldwideview/coverage/
+worldwideview/playwright-report/
+worldwideview/test-results/
+worldwideview/local-scripts/
+worldwideview/local-plugins/*
+!worldwideview/local-plugins/.gitkeep
+!worldwideview/local-plugins/README.md
+worldwideview/.vercel/
+worldwideview/src/generated/
+worldwideview/data/
+worldwideview/packages/*/data/
+worldwideview/public/cesium/
+worldwideview/packages/*/dist/

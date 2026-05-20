@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <title>ctOS // TALOS v5.0</title>
+ <link rel="stylesheet" href="/static/terrain.css">
+</head>
+<body>
+
+<div class="loading-screen" id="loadingScreen">
+ <div class="loading-logo glitch" data-text="TALOS">TALOS</div>
+ <div class="loading-bar"><div class="loading-bar-fill"></div></div>
+ <div class="loading-text">SYSTEM INITIATION // BYPASSING SECURITY...</div>
+</div>
+
+<div class="app-container">
+
+ <!-- MAIN 3D VIEWPORT -->
+ <div class="main-content" id="mainContent">
+  <div class="hud-top">
+   <div>
+    <div class="hud-title">ctOS // CENTRAL NETWORK</div>
+    <div class="hud-sub" id="hudSub">AI ASSISTANT: ONLINE | ENCRYPTION: AES-256</div>
+   </div>
+   <div class="hud-stats">
+    <span id="hudTime">--:--:--</span>
+    <span><span class="dot active"></span></span>
+   </div>
+  </div>
+
+  <div id="terrainContainer" class="worldwideview-container">
+   <iframe
+    id="wwvFrame"
+    class="worldwideview-frame"
+    src="{{ worldwideview_url }}"
+    title="WorldWideView TALOS geospatial viewport"
+    allow="fullscreen; geolocation"
+   ></iframe>
+   <div class="map-offline" id="mapOffline">
+    <div class="map-offline-title">WORLDWIDEVIEW LINK</div>
+    <div>Viewer offline atau env belum siap.</div>
+    <button class="setup-link-btn" id="wwvSetupOpenBtn" type="button">SETUP ENV</button>
+   </div>
+  </div>
+
+  <div class="hud-corner tl" id="hudTL">TARGET: INDONESIA<br>SEC_LEVEL: ALPHA<br>NODES: CONNECTED</div>
+  <div class="hud-corner tr" id="hudTR">LAT: <span id="valLat">--</span><br>LON: <span id="valLon">--</span><br>SYS: NOMINAL</div>
+  <div class="hud-corner bl" id="hudBL">CPU: 12% | RAM: 34%</div>
+  <div class="hud-corner br" id="hudBR"><button id="btnMapToggle" style="background:none;border:1px solid var(--cyan);color:var(--cyan);padding:5px 10px;cursor:pointer;font-family:inherit;pointer-events:auto;">HIDE MAP</button></div>
+
+  <div class="loc-panel" id="locationPanel">
+   <div class="loc-name" id="locName">--</div>
+   <div class="loc-desc" id="locDesc">--</div>
+   <div class="loc-coords" id="locCoords">--</div>
+  </div>
+ </div>
+
+ <!-- CHAT PANEL (BOTTOM) -->
+ <div class="chat-panel hidden" id="chatPanel">
+  <div class="chat-header" id="chatHeader">
+   <div class="chat-title">>_ TALOS_TERMINAL</div>
+   <button class="toggle-btn" id="toggleChatBtn">[_]</button>
+  </div>
+  <div class="chat-messages" id="chatMessages"></div>
+  <div class="chat-input-area">
+   <button class="voice-btn" id="voiceBtn" title="Voice Input">MIC</button>
+   <input type="text" class="chat-input" id="chatInput" placeholder="Enter command or query..." autocomplete="off" maxlength="2000"/>
+   <button class="send-btn" id="sendBtn" title="Execute">EXE</button>
+  </div>
+ </div>
+
+</div>
+
+<div class="setup-modal hidden" id="wwvSetupModal">
+ <div class="setup-dialog">
+  <div class="setup-title">WORLDWIDEVIEW SETUP</div>
+  <div class="setup-grid">
+   <label>
+    <span>Viewer URL</span>
+    <input id="wwvUrlInput" type="url" value="{{ worldwideview_url }}" autocomplete="off">
+   </label>
+   <label>
+    <span>Database URL</span>
+    <input id="wwvDatabaseInput" type="text" value="postgresql://postgres:postgres@localhost:5432/worldwideview" autocomplete="off">
+   </label>
+   <label>
+    <span>AUTH_SECRET</span>
+    <input id="wwvAuthInput" type="password" value="" placeholder="auto-generate if empty" autocomplete="new-password">
+   </label>
+   <label>
+    <span>Cesium Token</span>
+    <input id="wwvCesiumInput" type="password" value="" placeholder="optional" autocomplete="off">
+   </label>
+   <label>
+    <span>Bing Maps Key</span>
+    <input id="wwvBingInput" type="password" value="" placeholder="optional" autocomplete="off">
+   </label>
+   <label>
+    <span>Google Maps Key</span>
+    <input id="wwvGoogleInput" type="password" value="" placeholder="optional" autocomplete="off">
+   </label>
+   <label>
+    <span>Edition</span>
+    <select id="wwvEditionInput">
+     <option value="local">local</option>
+     <option value="demo">demo</option>
+     <option value="cloud">cloud</option>
+    </select>
+   </label>
+   <label class="setup-check">
+    <input id="wwvTeardownInput" type="checkbox">
+    <span>Stop local DB on exit</span>
+   </label>
+  </div>
+  <div class="setup-status" id="wwvSetupStatus">Creates worldwideview/.env.local. Secrets stay local.</div>
+  <div class="setup-actions">
+   <button id="wwvSetupSkipBtn" type="button">LATER</button>
+   <button id="wwvSetupSaveBtn" type="button">SAVE ENV</button>
+  </div>
+ </div>
+</div>
+
+<script>
+const LOCATIONS={{ locations_json | safe }};
+let WORLDWIDEVIEW_URL="{{ worldwideview_url }}";
+
+const state={lastTTS:'',isSpeaking:false,autoSpeak:true,synth:window.speechSynthesis,mapVisible:true,wwvSetup:null};
+const $=id=>document.getElementById(id);
+let mapOnline=false;
+let worldwideViewOrigin='*';
+
+initWorldwideViewBridge();
+
+window.addEventListener('load',()=>{
+ setTimeout(()=>$('loadingScreen').classList.add('hidden'),3000);
+ initWorldwideViewSetup();
+ 
+ const h=new Date().getHours();
+ const greet=h<11?'Pagi':h<15?'Siang':h<18?'Sore':'Malam';
+ setTimeout(()=>addBotMessage(`[SYS_AUTH_VERIFIED] Selamat ${greet}, Boss. Talos ctOS v5.0 online. Menunggu instruksi operasi.`,"SYSTEM_BOOT"), 3200);
+ 
+ setInterval(updateClock,1000);
+});
+
+function initWorldwideViewBridge(){
+ try{
+  worldwideViewOrigin=new URL(WORLDWIDEVIEW_URL,window.location.href).origin;
+ }catch(e){
+  worldwideViewOrigin='*';
+ }
+ const frame=$('wwvFrame');
+ frame.addEventListener('load',()=>{
+  mapOnline=true;
+  $('mapOffline').classList.remove('active');
+  postToWorldWideView({source:'talos',type:'talos:hello',payload:{version:'5.0'}});
+ });
+ setTimeout(()=>{
+  if(!mapOnline)$('mapOffline').classList.add('active');
+ },5500);
+ window.addEventListener('message',event=>{
+  const data=event.data||{};
+  if(data.source!=='worldwideview')return;
+  mapOnline=true;
+  $('mapOffline').classList.remove('active');
+  if(data.type==='talos:fly-to:ack'){
+   $('hudSub').textContent='AI ASSISTANT: ONLINE | MAP LINK: WORLDWIDEVIEW';
+  }else if(data.type==='talos:search-location:ack'){
+   const p=data.payload||{};
+   $('hudSub').textContent=`AI ASSISTANT: ONLINE | WWV SEARCH: ${p.label||p.query||'RESOLVED'}`;
+   if(p.lat!==undefined&&p.lon!==undefined&&Number.isFinite(toNumber(p.lat))&&Number.isFinite(toNumber(p.lon))){
+    $('valLat').textContent=Math.abs(toNumber(p.lat)).toFixed(4);
+    $('valLon').textContent=Math.abs(toNumber(p.lon)).toFixed(4);
+    showLocationPanel({
+     name:p.label||p.query||'WorldWideView Search',
+     desc:`Resolved by WorldWideView ${p.source?`(${p.source})`:''}`,
+     lat:toNumber(p.lat),
+     lon:toNumber(p.lon)
+    });
+   }
+  }else if(data.type==='talos:search-location:error'){
+   const p=data.payload||{};
+   $('hudSub').textContent='AI ASSISTANT: ONLINE | WWV SEARCH: FAILED';
+   addBotMessage(`WorldWideView tidak menemukan lokasi "${p.query||'unknown'}". ${p.error||''}`,'WWV_SEARCH_ERR');
+  }
+ });
+}
+
+async function initWorldwideViewSetup(){
+ try{
+  const res=await fetch('/api/worldwideview/setup-status');
+  if(!res.ok)return;
+  const status=await res.json();
+  state.wwvSetup=status;
+  if(status.url&&status.url!==WORLDWIDEVIEW_URL){
+   updateWorldwideViewUrl(status.url);
+  }
+  if(status.should_setup&&!localStorage.getItem('talosWwvSetupDismissed')){
+   openWorldwideViewSetup(status);
+  }
+ }catch(e){}
+}
+
+function updateWorldwideViewUrl(url){
+ WORLDWIDEVIEW_URL=url||WORLDWIDEVIEW_URL;
+ try{
+  worldwideViewOrigin=new URL(WORLDWIDEVIEW_URL,window.location.href).origin;
+ }catch(e){
+  worldwideViewOrigin='*';
+ }
+ const frame=$('wwvFrame');
+ if(frame&&frame.src!==WORLDWIDEVIEW_URL){
+  mapOnline=false;
+  frame.src=WORLDWIDEVIEW_URL;
+ }
+}
+
+function openWorldwideViewSetup(status){
+ const modal=$('wwvSetupModal');
+ const setup=status||state.wwvSetup||{};
+ $('wwvUrlInput').value=setup.url||WORLDWIDEVIEW_URL;
+ $('wwvSetupStatus').textContent=setup.env_exists
+  ? 'worldwideview/.env.local exists. Update only if needed.'
+  : 'Creates worldwideview/.env.local. Secrets stay local.';
+ modal.classList.remove('hidden');
+}
+
+function closeWorldwideViewSetup(){
+ $('wwvSetupModal').classList.add('hidden');
+}
+
+async function saveWorldwideViewSetup(){
+ const payload={
+  worldwideview_url:$('wwvUrlInput').value,
+  database_url:$('wwvDatabaseInput').value,
+  auth_secret:$('wwvAuthInput').value,
+  cesium_token:$('wwvCesiumInput').value,
+  bing_maps_key:$('wwvBingInput').value,
+  google_maps_key:$('wwvGoogleInput').value,
+  edition:$('wwvEditionInput').value,
+  teardown_db_on_exit:$('wwvTeardownInput').checked?'true':'false'
+ };
+ $('wwvSetupStatus').textContent='Writing env...';
+ try{
+  const res=await fetch('/api/worldwideview/setup',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify(payload)
+  });
+  const data=await res.json();
+  if(!res.ok){
+   $('wwvSetupStatus').textContent=data.error||`Setup failed: ${res.status}`;
+   return;
+  }
+  localStorage.removeItem('talosWwvSetupDismissed');
+  state.wwvSetup=data.status;
+  updateWorldwideViewUrl(data.status.url);
+  closeWorldwideViewSetup();
+  addBotMessage('WorldWideView env lokal siap. Jalankan: cd worldwideview && pnpm install && pnpm dev','WWV_SETUP');
+ }catch(e){
+  $('wwvSetupStatus').textContent='Setup request failed.';
+ }
+}
+
+function updateClock(){
+ const d=new Date();
+ $('hudTime').textContent=d.toLocaleTimeString('en-US',{hour12:false}) + ' LMT';
+}
+
+function showLocationPanel(city){
+ const lp=$('locationPanel');
+ const lat=toNumber(city.lat);
+ const lon=toNumber(city.lon);
+ $('locName').textContent=(city.name||'UNKNOWN').toUpperCase();
+ $('locDesc').textContent=city.desc||'No data.';
+ $('locCoords').textContent=`LOC: ${formatCoord(lat,'lat')}, ${formatCoord(lon,'lon')}`;
+ lp.classList.add('active');
+ setTimeout(()=>lp.classList.remove('active'),5000);
+}
+
+function toNumber(value){
+ if(typeof value==='number')return value;
+ if(typeof value==='string')return Number.parseFloat(value);
+ return 0;
+}
+
+function formatCoord(value,type){
+ const suffix=type==='lat'?(value<0?'S':'N'):(value<0?'W':'E');
+ return `${Math.abs(value).toFixed(4)} deg ${suffix}`;
+}
+
+function normalizeText(text){
+ return String(text||'').toLowerCase().replace(/[^a-z0-9_\-\s]/g,' ');
+}
+
+function findLocationInText(text){
+ const lower=normalizeText(text);
+ const entries=Object.entries(LOCATIONS).sort((a,b)=>{
+  const an=(a[1].name||a[0]).length;
+  const bn=(b[1].name||b[0]).length;
+  return bn-an;
+ });
+ for(const[key,loc]of entries){
+  const name=normalizeText(loc.name||'');
+  const keyText=normalizeText(key.replace(/_/g,' '));
+  if((name&&lower.includes(name))||(keyText&&lower.includes(keyText)))return key;
+ }
+ return null;
+}
+
+function postToWorldWideView(message){
+ const frame=$('wwvFrame');
+ if(!frame||!frame.contentWindow)return;
+ frame.contentWindow.postMessage(message,worldwideViewOrigin||'*');
+}
+
+function flyWorldWideView(locationKey,locationData){
+ const loc=locationData||LOCATIONS[locationKey];
+ if(!loc)return;
+ const lat=toNumber(loc.lat);
+ const lon=toNumber(loc.lon);
+ if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
+ $('valLat').textContent=Math.abs(lat).toFixed(4);
+ $('valLon').textContent=Math.abs(lon).toFixed(4);
+ showLocationPanel({...loc,lat,lon});
+ postToWorldWideView({
+  source:'talos',
+  type:'talos:fly-to',
+  payload:{
+   key:locationKey,
+   label:loc.name||locationKey,
+   lat,
+   lon,
+   alt:0,
+   distance:850000,
+   maxPitch:-45
+  }
+ });
+}
+
+function searchWorldWideView(query){
+ const clean=String(query||'').trim();
+ if(!clean)return false;
+ const requestId=`talos-${Date.now()}`;
+ $('hudSub').textContent=`AI ASSISTANT: ONLINE | WWV SEARCH: ${clean}`;
+ postToWorldWideView({
+  source:'talos',
+  type:'talos:search-location',
+  payload:{query:clean,requestId}
+ });
+ return true;
+}
+
+// Chat UI
+const chatMessages=$('chatMessages');
+const chatInput=$('chatInput');
+const chatPanel=$('chatPanel');
+const mainContent=$('mainContent');
+
+function escapeHtml(str){
+ const d=document.createElement('div');
+ d.textContent=str;
+ return d.innerHTML;
+}
+
+function addBotMessage(text,intent){
+ const div=document.createElement('div');div.className='message bot';
+ const safeText=escapeHtml(text);
+ const intentHtml=intent?`<div class="msg-intent">[${escapeHtml(intent)}]</div>`:'';
+ div.innerHTML=`<div class="message-avatar">T</div><div class="message-content">
+  ${intentHtml}
+  <div class="msg-text">${safeText}</div></div>`;
+ chatMessages.appendChild(div);
+ chatMessages.scrollTop=chatMessages.scrollHeight;
+ state.lastTTS=text.replace(/<[^>]*>/g,'');
+ if(state.autoSpeak)speak(state.lastTTS);
+}
+
+function addUserMessage(text){
+ const div=document.createElement('div');div.className='message user';
+ div.innerHTML=`<div class="message-avatar">U</div><div class="message-content">${escapeHtml(text)}</div>`;
+ chatMessages.appendChild(div);
+ chatMessages.scrollTop=chatMessages.scrollHeight;
+}
+
+// Map toggle logic
+function hideMap(){
+ mainContent.classList.add('faded');
+ state.mapVisible=false;
+ $('btnMapToggle').textContent="SHOW MAP";
+}
+function showMap(){
+ mainContent.classList.remove('faded');
+ state.mapVisible=true;
+ $('btnMapToggle').textContent="HIDE MAP";
+}
+
+$('btnMapToggle').onclick=()=>{
+ if(state.mapVisible) hideMap(); else showMap();
+};
+
+// Chat header toggles chat size
+$('chatHeader').onclick=()=>{
+ chatPanel.classList.toggle('hidden');
+ // when chat is opened manually, maybe hide map?
+ if(!chatPanel.classList.contains('hidden') && state.mapVisible){
+   hideMap();
+ } else if (chatPanel.classList.contains('hidden') && !state.mapVisible) {
+   showMap();
+ }
+};
+
+async function sendMessage(text){
+ if(!text||!text.trim())return;
+ const trimmed=text.trim().substring(0,2000);
+ addUserMessage(trimmed);
+ chatInput.value='';
+
+ // Open chat panel if it's hidden
+ if(chatPanel.classList.contains('hidden')){
+  chatPanel.classList.remove('hidden');
+ }
+
+ if(state.mapVisible) hideMap();
+
+ // Mentions a known local location? use WorldWideView search, not Talos coordinates.
+ const lowerText=trimmed.toLowerCase();
+ const foundLocation=findLocationInText(trimmed);
+
+ if(lowerText.includes('peta') || lowerText.includes('map') || lowerText.includes('tampilkan') || foundLocation){
+   showMap();
+   chatPanel.classList.add('hidden');
+   if(foundLocation) searchWorldWideView((LOCATIONS[foundLocation]||{}).name||foundLocation);
+ }
+
+ try{
+  const res=await fetch('/chat',{
+   method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({message:trimmed})
+  });
+  if(!res.ok){
+   addBotMessage(`Server error: ${res.status}`,'ERR_HTTP');
+   return;
+  }
+  const data=await res.json();
+  if(data.error){
+   addBotMessage(data.error,'ERR');
+   return;
+  }
+  addBotMessage(data.response||data.reply||'No response.',data.intent||'EXEC');
+
+  const wwvQuery=data.location_query||data.map_query||data.search_query;
+  if(data.action==='wwv_search'||data.needs_map||wwvQuery){
+   showMap();
+   chatPanel.classList.add('hidden');
+   if(wwvQuery){
+    searchWorldWideView(wwvQuery);
+   }else if(data.location_data){
+    searchWorldWideView(data.location_data.name||data.location);
+   }else if(data.location){
+    searchWorldWideView(data.location);
+   }
+  }else if(data.location||data.location_data){
+   showMap();
+   chatPanel.classList.add('hidden');
+   flyWorldWideView(data.location,data.location_data);
+  }
+ }catch(e){
+  addBotMessage('Connection lost. Check server status.','ERR_0x99');
+ }
+}
+
+chatInput.addEventListener('keydown',e=>{
+ if(e.key==='Enter'){e.preventDefault();sendMessage(chatInput.value)}
+});
+$('sendBtn').addEventListener('click',()=>sendMessage(chatInput.value));
+$('wwvSetupOpenBtn').addEventListener('click',()=>{
+ localStorage.removeItem('talosWwvSetupDismissed');
+ openWorldwideViewSetup(state.wwvSetup);
+});
+$('wwvSetupSaveBtn').addEventListener('click',saveWorldwideViewSetup);
+$('wwvSetupSkipBtn').addEventListener('click',()=>{
+ localStorage.setItem('talosWwvSetupDismissed','1');
+ closeWorldwideViewSetup();
+});
+
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+if(SpeechRecognition){
+ const recognition = new SpeechRecognition();
+ recognition.lang = 'id-ID';
+ recognition.interimResults = false;
+ recognition.onresult = (e) => {
+   const text = e.results[0][0].transcript;
+   chatInput.value = text;
+   sendMessage(text);
+ };
+ $('voiceBtn').addEventListener('click', () => {
+   recognition.start();
+   $('voiceBtn').style.color = '#00ffcc';
+   $('voiceBtn').style.borderColor = '#00ffcc';
+   $('voiceBtn').style.textShadow = '0 0 10px #00ffcc';
+ });
+ recognition.onend = () => {
+   $('voiceBtn').style.color = '';
+   $('voiceBtn').style.borderColor = '';
+   $('voiceBtn').style.textShadow = '';
+ };
+} else {
+ $('voiceBtn').style.display = 'none';
+}
+
+
+function speak(text){
+ if(!state.synth||!text)return;
+ state.synth.cancel();
+ const u=new SpeechSynthesisUtterance(text);
+ u.lang='id-ID';u.rate=1.2;u.pitch=0.8;
+ state.synth.speak(u);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+# Core AI - Lightweight Edition
+llama-cpp-python
+psutil
+requests
+fastapi
+uvicorn
+jinja2
+speechrecognition
+pyttsx3
+# Optional but recommended for CPU
+numpy

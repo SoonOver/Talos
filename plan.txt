@@ -1,0 +1,130 @@
+╔══════════════════════════════════════════════════════════════╗
+║              TALOS AI ASSISTANT - MASTER PLAN              ║
+║              Arsitektur Modular 6-Layer v3.0               ║
+╚══════════════════════════════════════════════════════════════╝
+
+📋 STATUS: ✅ SELESAI - Semua layer sudah terimplementasi
+
+═══════════════════════════════════════════════════════════════
+�️  ARSITEKTUR 6-LAYER
+═══════════════════════════════════════════════════════════════
+
+Layer 1 - INPUT LAYER ✅
+├── talos/input/cli.py        - CLI input dengan history
+├── talos/input/voice_stt.py  - Voice input (Whisper, Fase 2)
+└── talos/input/file_reader.py - File reader (PDF, DOCX, TXT)
+
+Layer 2 - CORE LAYER ✅
+├── talos/core/llm_engine.py      - LLM Engine (llama-cpp-python)
+├── talos/core/intent_router.py   - Intent detection & routing
+├── talos/core/persona.py         - Persona & system prompt
+└── talos/core/memory_manager.py  - Memory manager (deprecated)
+
+Layer 3 - MEMORY LAYER ✅
+├── talos/memory/short_term.py   - Short-term (rolling window)
+├── talos/memory/long_term.py    - Long-term (SQLite)
+└── talos/memory/vector_store.py - Vector store (ChromaDB, Fase 3)
+
+Layer 4 - MODULES LAYER ✅
+├── talos/modules/system/
+│   ├── process_monitor.py  - Monitoring proses
+│   ├── network_info.py     - Informasi jaringan
+│   └── shell_runner.py     - Shell command (sandboxed)
+├── talos/modules/web/
+│   ├── wiki_search.py      - Wikipedia search
+│   └── weather.py          - Informasi cuaca
+├── talos/modules/cybersec/     - (Fase 2)
+└── talos/modules/productivity/ - (Fase 2)
+
+Layer 5 - OUTPUT LAYER ✅
+├── talos/output/rich_renderer.py - Rich terminal output
+├── talos/output/tts.py          - Text-to-Speech (Fase 3)
+└── talos/output/web_ui.py       - Web UI (Flask/Gradio)
+
+Layer 6 - CONFIG ✅
+└── talos/config/settings.py     - Global configuration
+
+═══════════════════════════════════════════════════════════════
+🚀 CARA MENJALANKAN
+═══════════════════════════════════════════════════════════════
+
+Mode CLI:
+  python main.py
+
+Mode Web Server:
+  python main.py --server
+
+Mode CLI (dengan model):
+  python main.py
+
+═══════════════════════════════════════════════════════════════
+📦 DEPENDENCIES
+═══════════════════════════════════════════════════════════════
+
+Wajib:
+  - llama-cpp-python  (LLM inference)
+  - rich              (Terminal output)
+
+Opsional:
+  - uvicorn + fastapi/flask  (Web server)
+  - psutil                   (System monitoring)
+  - whisper / faster-whisper (Voice input)
+  - pyttsx3                  (Text-to-Speech)
+  - chromadb + sentence-transformers (Vector store)
+  - PyPDF2 / python-docx     (File reader)
+
+═══════════════════════════════════════════════════════════════
+📁 STRUKTUR FILE
+═══════════════════════════════════════════════════════════════
+
+e:/HAck/Talos/
+├── main.py                    # Entry point utama
+├── plan.txt                   # Master plan ini
+├── task_progress.md           # Progress tracking
+├── requirements.txt           # Dependencies
+├── README.md                  # Dokumentasi
+├── server.py                  # Web server (legacy)
+├── talos_engine.py            # Engine lama (legacy)
+├── enhanced_engine.py         # Enhanced engine (legacy)
+├── jarvis_core.py             # Jarvis core (legacy)
+├── memory.py                  # Memory lama (legacy)
+├── actions.py                 # Actions lama (legacy)
+├── models/
+│   └── tinyllama-1.1b-chat-v1.0.Q4_K_M.gguf
+├── templates/
+│   └── index.html
+├── talos/                     # ✅ Arsitektur modular baru
+│   ├── __init__.py
+│   ├── config/
+│   ├── core/
+│   ├── input/
+│   ├── memory/
+│   ├── modules/
+│   │   ├── system/
+│   │   ├── web/
+│   │   ├── cybersec/
+│   │   └── productivity/
+│   └── output/
+└── talos_memory.db            # SQLite database
+
+═══════════════════════════════════════════════════════════════
+🎯 FASE SELANJUTNYA (Future Improvements)
+═══════════════════════════════════════════════════════════════
+
+Fase 2 - Enhanced Features:
+  [ ] Voice input dengan Whisper
+  [ ] Web UI dengan Gradio/Flask
+  [ ] Modul cybersec (port scanner, etc)
+  [ ] Modul productivity (todo, notes, etc)
+
+Fase 3 - Advanced Features:
+  [ ] RAG dengan ChromaDB + sentence-transformers
+  [ ] Text-to-Speech dengan pyttsx3
+  [ ] File reader (PDF, DOCX)
+  [ ] Multi-session support
+
+Fase 4 - Production:
+  [ ] Docker containerization
+  [ ] API rate limiting
+  [ ] Authentication
+  [ ] Monitoring & logging
